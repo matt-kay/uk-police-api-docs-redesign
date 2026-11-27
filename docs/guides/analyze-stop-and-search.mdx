@@ -1,0 +1,72 @@
+---
+sidebar_position: 3
+description: Query stop and search records across all four endpoints, verify force availability first, and handle nullable demographic and outcome fields.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Analyze stop and search data
+The UK Police Data API provides four endpoints for querying individual stop and search records. Because not every police force uploads stop and search data every month, your integration should check dataset availability before querying a force or area.
+
+## Choose the right stop and search endpoint
+The following table compares the four stop and search endpoints:
+
+| Endpoint | Scope | Required parameters | Use it for |
+| :--- | :--- | :--- | :--- |
+| [`GET \| POST /api/stops-street`](/docs/reference/stop-and-search/stops-by-area) | 1-mile radius or custom polygon | `lat` and `lng`, or `poly` | Mapping geocoded stop and search incidents in a neighbourhood or city centre |
+| [`GET /api/stops-at-location`](/docs/reference/stop-and-search/stops-by-location) | Exact snap-point location | `location_id` | Inspecting stop and searches mapped to a specific street ID |
+| [`GET /api/stops-no-location`](/docs/reference/stop-and-search/stops-no-location) | Unmapped force records | `force` | Retrieving stop and searches that lack a street location |
+| [`GET /api/stops-force`](/docs/reference/stop-and-search/stops-by-force) | All records for a force | `force` | Downloading both geocoded and unmapped stop and searches reported by a force in a month |
+
+## 1. Check whether a force published data for the target month
+If you call `/api/stops-force?force=leicestershire` without a `date` parameter, the API defaults to the newest calendar month in the database—even if that force hasn't uploaded stop and search data for that month yet.
+
+Always check [`GET /api/crimes-street-dates`](/docs/reference/datasets/availability) first and pick the newest month where the `stop-and-search` array contains your target force ID:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/stops-force?date=2024-01&force=leicestershire"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function getLatestStopsForForce(forceId) {
+  const datesRes = await fetch(`${BASE_URL}/crimes-street-dates`);
+  const datasets = await datesRes.json();
+
+  const availableMonth = datasets.find((entry) =>
+    entry["stop-and-search"].includes(forceId),
+  );
+
+  if (!availableMonth) {
+    throw new Error(`No stop and search dataset available for ${forceId}`);
+  }
+
+  const params = new URLSearchParams({
+    force: forceId,
+    date: availableMonth.date,
+  });
+
+  const stopsRes = await fetch(`${BASE_URL}/stops-force?${params}`);
+  const stops = await stopsRes.json();
+
+  return { month: availableMonth.date, count: stops.length, stops };
+}
+
+getLatestStopsForForce("leicestershire")
+  .then((res) => console.log(`Month ${res.month}: ${res.count} stops`))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+## 2. Handle mixed types and nullable fields in responses
+Stop and search records combine data from different force recording systems. Normalize the following fields when parsing responses:
+
+- **`outcome` can be a string or a boolean**: `outcome` is a human-readable string such as `"A no further action disposal"`, an empty string `""` when the force provided no outcome, or boolean `false` when the search found nothing. Prefer checking `outcome_object.id` and `outcome_object.name` alongside `outcome`.
+- **`datetime` midnight clustering**: some forces only submit the date of a stop rather than the time, which produces a high number of timestamps ending in `T00:00:00+00:00`. Don't treat `00:00:00` timestamps as literal midnight activity without checking the force's time distribution.
+- **Vehicle-only searches**: when `type` is `"Vehicle search"`, `involved_person` is `false`, and person-specific demographic fields—`age_range`, `gender`, `self_defined_ethnicity`, and `officer_defined_ethnicity`—are `null`.
