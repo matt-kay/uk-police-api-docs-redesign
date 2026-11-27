@@ -1,0 +1,77 @@
+---
+sidebar_position: 3
+description: Endpoint reference for listing senior police officers, ranks, biographies, and contact details for a force.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Senior officers
+Use this endpoint to list the senior police officers—such as the Chief Constable, Deputy Chief Constable, and Assistant Chief Constables—for a specific police force.
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/forces/{force_id}/people" />
+
+## Request
+Pass the `force_id` path parameter in the URL:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/forces/leicestershire/people"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function getSeniorOfficers(forceId) {
+  const response = await fetch(
+    `${BASE_URL}/forces/${encodeURIComponent(forceId)}/people`,
+  );
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getSeniorOfficers("leicestershire")
+  .then((officers) => console.log("Senior officers:", officers))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Path parameters
+The following table describes the path parameter for this endpoint:
+
+| Parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `force_id` | Yes | `string` | Unique force identifier, such as `leicestershire`, from [List of forces](/docs/reference/forces/list-forces) |
+
+## Response
+```json
+[
+  {
+    "bio": "Rob has served with Leicestershire Police for 25 years, beginning his policing career here in 1993.",
+    "contact_details": {
+      "twitter": "http://www.twitter.com/CCLeicsPolice"
+    },
+    "name": "Rob Nixon",
+    "rank": "Chief Constable"
+  }
+]
+```
+
+## Response fields
+The response is a JSON array of officer objects. The following table describes the fields on each object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `name` | `string` | Full name of the senior officer |
+| `rank` | `string` | Force rank or job title |
+| `bio` | `string \| null` | Biography of the senior officer, if available |
+| `contact_details` | `object` | Key-value dictionary of available contact channels. Possible keys include `email`, `telephone`, `mobile`, `fax`, `web`, `address`, `facebook`, `twitter`, `youtube`, `flickr`, `forum`, `e-messaging`, `blog`, and `rss` |
+

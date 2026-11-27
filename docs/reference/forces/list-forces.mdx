@@ -1,0 +1,83 @@
+---
+sidebar_position: 1
+description: Endpoint reference for listing all territorial UK police forces and their unique identifiers.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# List of forces
+Use this endpoint to retrieve the unique identifier and display name for every territorial police force available in the API.
+
+:::note
+
+The `/api/forces` endpoint excludes the British Transport Police, force ID `btp`. For the complete list of all 45 force IDs including `btp`, see [Forces and jurisdiction coverage](/docs/concepts/forces-and-coverage).
+
+:::
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/forces" />
+
+## Request
+This endpoint takes no query parameters:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/forces"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function getForces() {
+  const response = await fetch(`${BASE_URL}/forces`);
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getForces()
+  .then((forces) => console.log("Forces:", forces))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+## Response
+```json
+[
+  {
+    "id": "avon-and-somerset",
+    "name": "Avon and Somerset Constabulary"
+  },
+  {
+    "id": "bedfordshire",
+    "name": "Bedfordshire Police"
+  },
+  {
+    "id": "cambridgeshire",
+    "name": "Cambridgeshire Constabulary"
+  },
+  {
+    "id": "leicestershire",
+    "name": "Leicestershire Police"
+  },
+  {
+    "id": "metropolitan",
+    "name": "Metropolitan Police Service"
+  }
+]
+```
+
+## Response fields
+The response is a JSON array of force objects. The following table describes the fields on each object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `id` | `string` | Unique force identifier used in force-specific endpoints, such as `leicestershire` |
+| `name` | `string` | Official name of the police force |

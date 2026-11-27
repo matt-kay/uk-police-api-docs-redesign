@@ -1,0 +1,109 @@
+---
+sidebar_position: 2
+description: Endpoint reference for fetching profile details, website URL, telephone number, and engagement channels for a specific police force.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Specific force
+Use this endpoint to retrieve the description, website URL, telephone number, and digital engagement channels for a single police force by its unique force identifier.
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/forces/{force_id}" />
+
+## Request
+Pass the `force_id` path parameter in the URL:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/forces/leicestershire"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function getForceDetails(forceId) {
+  const response = await fetch(`${BASE_URL}/forces/${encodeURIComponent(forceId)}`);
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getForceDetails("leicestershire")
+  .then((force) => console.log("Force:", force))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Path parameters
+The following table describes the path parameter for this endpoint:
+
+| Parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `force_id` | Yes | `string` | Unique force identifier, such as `leicestershire`, from [List of forces](/docs/reference/forces/list-forces) |
+
+## Response
+```json
+{
+  "description": "Leicestershire Police provides a policing service to the people of Leicester, Leicestershire and Rutland 24-hours a day, 365-days of the year.",
+  "url": "http://www.leics.police.uk/",
+  "engagement_methods": [
+    {
+      "url": "http://www.facebook.com/leicspolice",
+      "type": "facebook",
+      "description": null,
+      "title": "facebook"
+    },
+    {
+      "url": "http://www.twitter.com/leicspolice",
+      "type": "twitter",
+      "description": null,
+      "title": "twitter"
+    },
+    {
+      "url": "http://www.youtube.com/leicspolice",
+      "type": "youtube",
+      "description": null,
+      "title": "youtube"
+    },
+    {
+      "url": "https://www.leics.police.uk/news/leicestershire/news/GetNewsRss/",
+      "type": "rss",
+      "description": null,
+      "title": "rss"
+    },
+    {
+      "url": "",
+      "type": "telephone",
+      "description": null,
+      "title": "telephone"
+    }
+  ],
+  "telephone": "101",
+  "id": "leicestershire",
+  "name": "Leicestershire Police"
+}
+```
+
+## Response fields
+The response is a JSON object. The following table describes the fields on the force object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `id` | `string` | Unique force identifier |
+| `name` | `string` | Official force name |
+| `description` | `string \| null` | Overview description of the police force, which may include Textile or HTML formatting |
+| `url` | `string` | Force website URL |
+| `telephone` | `string` | Non-emergency force telephone number, typically `101` |
+| `engagement_methods` | `object[]` | List of social media and communication channels for keeping informed |
+| `engagement_methods[].url` | `string` | Channel website URL |
+| `engagement_methods[].type` | `string \| null` | Channel type identifier, such as `facebook`, `twitter`, `youtube`, `rss`, or `telephone` |
+| `engagement_methods[].title` | `string` | Display title of the engagement method |
+| `engagement_methods[].description` | `string \| null` | Description of the engagement method, if provided |
