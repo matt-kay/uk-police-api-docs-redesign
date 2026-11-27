@@ -1,0 +1,170 @@
+---
+sidebar_position: 3
+description: Query street-level crimes around a coordinate pair, filter by snap-point location ID, and look up case outcomes by persistent crime ID.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# 3. Query street-level crimes
+In this tutorial, you fetch street-level crimes within a 1-mile radius of a point in central Leicester at latitude `52.629729` and longitude `-1.131592` for January 2024, inspect crimes mapped to a single street snap point, and look up the full case outcome history for an individual crime.
+
+:::info
+
+Before you start, complete [1. Check dataset availability](/docs/get-started/check-data-availability) and [2. Explore police forces](/docs/get-started/explore-forces).
+
+:::
+
+## 1. Fetch street-level crimes around a point
+Send a request to `/api/crimes-street/all-crime` with `lat`, `lng`, and `date=2024-01`. Use the **Point / Polygon** switch in the top navigation bar to compare the 1-mile radius `GET` call against a custom polygon `POST` call:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/crimes-street/all-crime?date=2024-01&lat=52.629729&lng=-1.131592"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function getStreetCrimes() {
+  const params = new URLSearchParams({
+    date: "2024-01",
+    lat: "52.629729",
+    lng: "-1.131592",
+  });
+
+  const response = await fetch(`${BASE_URL}/crimes-street/all-crime?${params}`);
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getStreetCrimes()
+  .then((crimes) => console.log(`Returned ${crimes.length} crimes`, crimes[0]))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+Each object in the returned array represents a single recorded crime:
+
+```json
+[
+  {
+    "category": "bicycle-theft",
+    "location_type": "Force",
+    "location": {
+      "latitude": "52.629043",
+      "street": {
+        "id": 1737492,
+        "name": "On or near Roman Street"
+      },
+      "longitude": "-1.148962"
+    },
+    "context": "",
+    "outcome_status": {
+      "category": "Investigation complete; no suspect identified",
+      "date": "2024-01"
+    },
+    "persistent_id": "fef00968b9b066ad38660e64f6e746eb1dfc27b22af4a023924daebfcea2ad39",
+    "id": 116201252,
+    "location_subtype": "",
+    "month": "2024-01"
+  }
+]
+```
+
+Pay attention to two identifiers on each crime object:
+
+- `location.street.id`, such as `1737492`, is the anonymised map snap-point ID. You can pass it as `location_id` to query crimes or outcomes at that exact snap point rather than across a 1-mile radius.
+- `persistent_id` is the 64-character hash that identifies the crime across monthly updates. Unlike the integer `id`, `persistent_id` remains stable and lets you query the crime's full outcome history. Note that anti-social behaviour incidents with category `anti-social-behaviour` have an empty `persistent_id` and no outcome status.
+
+## 2. Query crimes at a single snap-point location
+Pass `location_id=1738423` and `date=2024-01` to `/api/crimes-at-location` to fetch only the crimes mapped to that specific street point:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/crimes-at-location?date=2024-01&location_id=1738423"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+const params = new URLSearchParams({
+  date: "2024-01",
+  location_id: "1738423",
+});
+
+const response = await fetch(`${BASE_URL}/crimes-at-location?${params}`);
+const locationCrimes = await response.json();
+
+console.log(locationCrimes);
+```
+  </TabItem>
+</Tabs>
+
+## 3. Inspect the outcome history for a crime
+Pass a 64-character `persistent_id` to `/api/outcomes-for-crime/{persistent_id}` to retrieve the crime record alongside the chronological list of every outcome recorded for that case:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/outcomes-for-crime/e11dade0a92a912d12329b9b2abb856ac9520434ad6845c30f503e9901d140f1"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+const persistentId =
+  "e11dade0a92a912d12329b9b2abb856ac9520434ad6845c30f503e9901d140f1";
+
+const response = await fetch(`${BASE_URL}/outcomes-for-crime/${persistentId}`);
+const caseHistory = await response.json();
+
+console.log(caseHistory.crime.category, caseHistory.outcomes);
+```
+  </TabItem>
+</Tabs>
+
+The response returns both the `crime` object and an `outcomes` array showing how the investigation progressed:
+
+```json
+{
+  "crime": {
+    "category": "other-theft",
+    "persistent_id": "e11dade0a92a912d12329b9b2abb856ac9520434ad6845c30f503e9901d140f1",
+    "month": "2023-12",
+    "id": 115159023
+  },
+  "outcomes": [
+    {
+      "category": {
+        "code": "under-investigation",
+        "name": "Under investigation"
+      },
+      "date": "2023-12",
+      "person_id": null
+    },
+    {
+      "category": {
+        "code": "unable-to-prosecute",
+        "name": "Unable to prosecute suspect"
+      },
+      "date": "2024-01",
+      "person_id": null
+    }
+  ]
+}
+```
+
+## Next step
+Complete the quickstart by learning how to [locate a neighbourhood policing team](/docs/get-started/locate-neighbourhood-team) from a latitude and longitude pair.

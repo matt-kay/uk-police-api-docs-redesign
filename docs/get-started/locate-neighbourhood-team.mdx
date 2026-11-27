@@ -1,0 +1,147 @@
+---
+sidebar_position: 4
+description: Resolve latitude and longitude coordinates to a police force and neighbourhood ID, then fetch the neighbourhood boundary, team, events, and priorities.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# 4. Find a neighbourhood team
+Every point in England, Wales, and Northern Ireland falls within a local policing neighbourhood managed by a territorial police force. Because neighbourhood IDs such as `NC04` are only unique within their parent force, all neighbourhood endpoints take both `{force_id}` and `{neighbourhood_id}` in the URL path.
+
+In this tutorial, you resolve a coordinate pair to its responsible force and neighbourhood ID, fetch the neighbourhood profile and boundary polygon, and list its local policing team, events, and priorities.
+
+## Before you begin
+Complete the earlier quickstart steps:
+
+1. [1. Check dataset availability](/docs/get-started/check-data-availability).
+2. [2. Explore police forces](/docs/get-started/explore-forces).
+3. [3. Query street-level crimes](/docs/get-started/query-street-crimes).
+
+## 1. Locate the force and neighbourhood for coordinates
+Pass a comma-separated `lat,lng` string in the `q` query parameter to `/api/locate-neighbourhood`:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/locate-neighbourhood?q=52.6389,-1.13619"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function locateNeighbourhood(lat, lng) {
+  const params = new URLSearchParams({ q: `${lat},${lng}` });
+  const response = await fetch(`${BASE_URL}/locate-neighbourhood?${params}`);
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+locateNeighbourhood(52.6389, -1.13619)
+  .then((res) => console.log("Force:", res.force, "Neighbourhood:", res.neighbourhood))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+The response returns the `force` identifier and the force-scoped `neighbourhood` identifier:
+
+```json
+{
+  "force": "leicestershire",
+  "neighbourhood": "NC04"
+}
+```
+
+## 2. Fetch the neighbourhood profile and stations
+Use `force` set to `leicestershire` and `neighbourhood` set to `NC04` to query `/api/{force_id}/{neighbourhood_id}`:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/leicestershire/NC04"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+const response = await fetch(`${BASE_URL}/leicestershire/NC04`);
+const details = await response.json();
+
+console.log(details.name, details.centre, details.url_force);
+```
+  </TabItem>
+</Tabs>
+
+The response includes the neighbourhood's display `name`, approximate `centre` coordinates, associated `locations` such as local police stations, and `contact_details`:
+
+```json
+{
+  "id": "NC04",
+  "name": "City Centre",
+  "url_force": "http://www.leics.police.uk/local-policing/city-centre",
+  "centre": {
+    "latitude": "52.6389",
+    "longitude": "-1.13619"
+  },
+  "population": "0",
+  "locations": [],
+  "links": [
+    {
+      "url": "http://www.leicester.gov.uk/",
+      "description": null,
+      "title": "Leicester City Council"
+    }
+  ]
+}
+```
+
+## 3. Fetch the neighbourhood boundary, team, events, and priorities
+With `{force_id}` and `{neighbourhood_id}`, you can query the four sub-resources for that neighbourhood:
+
+- **Boundary polygon**: [`GET /api/leicestershire/NC04/boundary`](/docs/reference/neighbourhoods/neighbourhood-boundary) returns an ordered array of `latitude` and `longitude` vertices defining the neighbourhood perimeter.
+- **Policing team**: [`GET /api/leicestershire/NC04/people`](/docs/reference/neighbourhoods/neighbourhood-team) returns the local sergeants, constables, and Police Community Support Officers.
+- **Upcoming events**: [`GET /api/leicestershire/NC04/events`](/docs/reference/neighbourhoods/neighbourhood-events) returns community consultations, bike registration drives, and beat surgeries.
+- **Local priorities**: [`GET /api/leicestershire/NC04/priorities`](/docs/reference/neighbourhoods/neighbourhood-priorities) returns community-agreed issues in `issue` and `issue-date` alongside police actions taken in `action` and `action-date`.
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/leicestershire/NC04/people"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+const [boundary, team, events, priorities] = await Promise.all([
+  fetch(`${BASE_URL}/leicestershire/NC04/boundary`).then((r) => r.json()),
+  fetch(`${BASE_URL}/leicestershire/NC04/people`).then((r) => r.json()),
+  fetch(`${BASE_URL}/leicestershire/NC04/events`).then((r) => r.json()),
+  fetch(`${BASE_URL}/leicestershire/NC04/priorities`).then((r) => r.json()),
+]);
+
+console.log({
+  boundaryPoints: boundary.length,
+  teamMembers: team.length,
+  upcomingEvents: events.length,
+  activePriorities: priorities.length,
+});
+```
+  </TabItem>
+</Tabs>
+
+## Next steps
+You've completed the four-step quickstart. Next:
+
+- Convert a neighbourhood boundary into a custom `poly` query in [Query custom polygons](/docs/guides/query-custom-polygons).
+- Reconcile street-level outcomes with persistent crime IDs in [Track crime outcomes](/docs/guides/track-crime-outcomes).
+- Implement client-side rate limiting for batch pipelines in [Handle rate limits](/docs/guides/handle-rate-limits).
