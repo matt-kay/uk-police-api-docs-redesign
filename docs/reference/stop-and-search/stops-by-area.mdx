@@ -1,0 +1,136 @@
+---
+sidebar_position: 1
+description: Endpoint reference for querying stop and search records within a 1-mile radius of a point or inside a custom polygon.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Stop and searches by area
+Use this endpoint to retrieve individual stop and search records within a **1-mile radius** of a coordinate pair using `lat` and `lng` or inside a **custom boundary polygon** using `poly`.
+
+Use the **Point / Polygon** switch in the top navigation bar to toggle the endpoint banner and code sample below between a 1-mile radius `GET` request and a custom polygon `POST` request.
+
+:::note
+
+- **Location anonymisation**: the API snaps stop and search locations to anonymous map points, not exact incident locations. See [Location anonymisation](/docs/concepts/location-anonymisation).
+- **4,094-character URI limit**: the API returns HTTP `400 Bad Request` if a `GET` URI exceeds 4,094 characters. Use HTTP `POST` when submitting complex `poly` boundaries.
+
+:::
+
+## Endpoint
+<EndpointBadge method="GET | POST" path="/api/stops-street" spatial />
+
+## Request
+Pass either `lat` and `lng` for a 1-mile radius or `poly` for a custom area, along with an optional `date`:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/stops-street?date=2024-01&lat=52.629729&lng=-1.131592"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function getStopsByArea() {
+  const params = new URLSearchParams({
+    date: "2024-01",
+    lat: "52.629729",
+    lng: "-1.131592",
+  });
+
+  const response = await fetch(`${BASE_URL}/stops-street?${params}`);
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getStopsByArea()
+  .then((stops) => console.log(`Fetched ${stops.length} stops`, stops[0]))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Query or form parameters for a specific point
+To query within a 1-mile radius of a point, pass the following parameters:
+
+| Parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `lat` | Yes | `number` | Latitude of the centre of the desired area, such as `52.629729` |
+| `lng` | Yes | `number` | Longitude of the centre of the desired area, such as `-1.131592` |
+| `date` | No | `string` | Month in `YYYY-MM` format, such as `2024-01`. Defaults to the most recent available month |
+
+### Query or form parameters for a custom area
+To query inside a custom polygon, pass the following parameters:
+
+| Parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `poly` | Yes | `string` | Boundary vertices formatted as colon-separated `[lat],[lng]:[lat],[lng]:[lat],[lng]` pairs, for example `52.278,0.563:52.794,0.238:52.130,0.478` |
+| `date` | No | `string` | Month in `YYYY-MM` format, such as `2024-01`. Defaults to the most recent available month |
+
+## Response
+```json
+[
+  {
+    "age_range": "10-17",
+    "officer_defined_ethnicity": "White",
+    "involved_person": true,
+    "self_defined_ethnicity": "White - English/Welsh/Scottish/Northern Irish/British",
+    "gender": "Male",
+    "legislation": "Police and Criminal Evidence Act 1984 (section 1)",
+    "outcome_linked_to_object_of_search": null,
+    "datetime": "2024-01-04T07:41:00+00:00",
+    "outcome_object": {
+      "id": "bu-no-further-action",
+      "name": "A no further action disposal"
+    },
+    "location": {
+      "latitude": "52.630693",
+      "street": {
+        "id": 1738552,
+        "name": "On or near Wellington Street"
+      },
+      "longitude": "-1.129885"
+    },
+    "object_of_search": "Offensive weapons",
+    "operation": null,
+    "outcome": "A no further action disposal",
+    "type": "Person search",
+    "operation_name": null,
+    "removal_of_more_than_outer_clothing": false
+  }
+]
+```
+
+## Response fields
+The response is a JSON array of stop and search objects. The following table describes the fields on each object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `type` | `string` | Search type: `"Person search"`, `"Vehicle search"`, or `"Person and Vehicle search"` |
+| `involved_person` | `boolean` | Indicates whether the search involved a person. Returns `true` for `"Person search"` and `"Person and Vehicle search"`, or `false` for `"Vehicle search"` |
+| `datetime` | `string` | ISO 8601 timestamp when the stop and search took place. Note that some forces only provide dates, resulting in midnight `00:00:00` timestamps |
+| `operation` | `boolean \| null` | Whether the stop and search was part of a policing operation |
+| `operation_name` | `string \| null` | Name of the policing operation, if applicable |
+| `location` | `object` | Approximate anonymised location of the stop and search |
+| `location.latitude` | `string` | Snap-point decimal latitude |
+| `location.longitude` | `string` | Snap-point decimal longitude |
+| `location.street` | `object` | Snap-point street object |
+| `location.street.id` | `number` | Unique integer identifier for the snap-point location |
+| `location.street.name` | `string` | Human-readable summary of the location, prefixed with `"On or near ..."` |
+| `gender` | `string \| null` | Human-readable gender of the person stopped, if applicable and provided |
+| `age_range` | `string \| null` | Age range of the person stopped at the time of the stop, such as `"10-17"`, `"18-24"`, `"25-34"`, or `"over 34"` |
+| `self_defined_ethnicity` | `string \| null` | Self-defined ethnicity of the person stopped |
+| `officer_defined_ethnicity` | `string \| null` | Officer-defined ethnicity of the person stopped |
+| `legislation` | `string \| null` | Statutory power used to carry out the stop and search, such as `"Police and Criminal Evidence Act 1984 (section 1)"` |
+| `object_of_search` | `string \| null` | Reason for the stop and search, such as `"Controlled drugs"` or `"Offensive weapons"` |
+| `outcome` | `string \| boolean` | Outcome of the stop, `false` if the search found nothing, or `""` if the force provided no outcome |
+| `outcome_object` | `object` | Structured outcome identifier with `id` and `name` |
+| `outcome_linked_to_object_of_search` | `boolean \| null` | Whether the outcome linked to the object of the search, or `null` if not provided |
+| `removal_of_more_than_outer_clothing` | `boolean \| null` | Whether the search required removing more than outer clothing, or `null` if not provided |

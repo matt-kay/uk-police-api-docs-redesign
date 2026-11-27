@@ -1,0 +1,101 @@
+---
+sidebar_position: 3
+description: Endpoint reference for listing stop and search records for a force without a mapped street location.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Stop and searches with no location
+Use this endpoint to retrieve stop and search records reported by a specific police force that lack a geocoded street-level snap point and have `location` set to `null`.
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/stops-no-location" />
+
+## Request
+Pass `force` and optional `date` in the query string:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/stops-no-location?date=2024-01&force=leicestershire"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function getUnmappedStops({ force, date = "2024-01" }) {
+  const params = new URLSearchParams({ force, date });
+  const response = await fetch(`${BASE_URL}/stops-no-location?${params}`);
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getUnmappedStops({ force: "leicestershire", date: "2024-01" })
+  .then((stops) => console.log(`Unmapped stops: ${stops.length}`, stops[0]))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Query parameters
+The following table describes the query parameters for this endpoint:
+
+| Parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `force` | Yes | `string` | Unique force identifier for the force that carried out the stop and searches, such as `leicestershire` or `btp` |
+| `date` | No | `string` | Month in `YYYY-MM` format, such as `2024-01`. Defaults to the most recent available month |
+
+## Response
+```json
+[
+  {
+    "age_range": "25-34",
+    "officer_defined_ethnicity": null,
+    "involved_person": true,
+    "self_defined_ethnicity": "Other ethnic group - Not stated",
+    "gender": "Male",
+    "legislation": null,
+    "outcome_linked_to_object_of_search": true,
+    "datetime": "2024-01-13T03:10:00+00:00",
+    "outcome_object": {
+      "id": "",
+      "name": ""
+    },
+    "location": null,
+    "object_of_search": "Controlled drugs",
+    "operation": null,
+    "outcome": "",
+    "type": "Person and Vehicle search",
+    "operation_name": null,
+    "removal_of_more_than_outer_clothing": false
+  }
+]
+```
+
+## Response fields
+The response is a JSON array of stop and search objects. The following table describes the fields on each object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `type` | `string` | `"Person search"`, `"Vehicle search"`, or `"Person and Vehicle search"` |
+| `involved_person` | `boolean` | Indicates whether the search involved a person |
+| `datetime` | `string` | ISO 8601 timestamp when the stop and search took place |
+| `operation` | `boolean \| null` | Whether the stop and search was part of a policing operation |
+| `operation_name` | `string \| null` | Name of the policing operation, if applicable |
+| `location` | `null` | Always `null` for this endpoint |
+| `gender` | `string \| null` | Human-readable gender of the person stopped, if applicable and provided |
+| `age_range` | `string \| null` | Age range of the person stopped at the time of the stop |
+| `self_defined_ethnicity` | `string \| null` | Self-defined ethnicity of the person stopped |
+| `officer_defined_ethnicity` | `string \| null` | Officer-defined ethnicity of the person stopped |
+| `legislation` | `string \| null` | Statutory power used to carry out the stop and search |
+| `object_of_search` | `string \| null` | Reason for the stop and search |
+| `outcome` | `string \| boolean` | Outcome of the stop, `false` if the search found nothing, or `""` if the force provided no outcome |
+| `outcome_object` | `object` | Structured outcome identifier with `id` and `name` |
+| `outcome_linked_to_object_of_search` | `boolean \| null` | Whether the outcome linked to the reason for the search |
+| `removal_of_more_than_outer_clothing` | `boolean \| null` | Whether the search required removing more than outer clothing |
