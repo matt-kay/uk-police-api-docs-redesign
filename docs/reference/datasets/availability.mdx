@@ -1,0 +1,81 @@
+---
+sidebar_position: 1
+description: Endpoint reference for listing available monthly crime and stop and search datasets.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Availability
+Use the availability endpoint to retrieve a list of all published monthly crime datasets in `YYYY-MM` format and the force identifiers that provided stop and search data for each month.
+
+Call this endpoint before querying [`GET /api/stops-force`](/docs/reference/stop-and-search/stops-by-force) so you know which months have stop and search coverage for a specific police force.
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/crimes-street-dates" />
+
+## Request
+This endpoint takes no query parameters:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/crimes-street-dates"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function getAvailableDatasets() {
+  const response = await fetch(`${BASE_URL}/crimes-street-dates`);
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getAvailableDatasets()
+  .then((datasets) => console.log("Available months:", datasets.slice(0, 3)))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+## Response
+```json
+[
+  {
+    "date": "2024-06",
+    "stop-and-search": [
+      "avon-and-somerset",
+      "bedfordshire",
+      "btp",
+      "cambridgeshire",
+      "cheshire",
+      "city-of-london"
+    ]
+  },
+  {
+    "date": "2024-05",
+    "stop-and-search": [
+      "avon-and-somerset",
+      "bedfordshire",
+      "btp",
+      "cambridgeshire",
+      "cheshire",
+      "city-of-london"
+    ]
+  }
+]
+```
+
+## Response fields
+The response is a JSON array of monthly dataset availability objects ordered from newest to oldest. The following table describes the fields on each object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `date` | `string` | Year and month of available street-level crime data in ISO `YYYY-MM` format |
+| `stop-and-search` | `string[]` | Array of force IDs, including `btp`, for police forces that provided stop and search data for that month |

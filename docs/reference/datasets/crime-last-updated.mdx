@@ -1,0 +1,57 @@
+---
+sidebar_position: 2
+description: Endpoint reference for checking the month when crime data was most recently updated in the UK Police Data API.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Last updated
+The UK Police Data API updates crime data once a month. Use this endpoint to check the month of the most recent published crime data release.
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/crime-last-updated" />
+
+## Request
+This endpoint takes no query parameters:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/crime-last-updated"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function getCrimeLastUpdated() {
+  const response = await fetch(`${BASE_URL}/crime-last-updated`);
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getCrimeLastUpdated()
+  .then((data) => console.log("Last updated:", data.date))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+## Response
+```json
+{
+  "date": "2026-09-01"
+}
+```
+
+## Response fields
+The response is a JSON object. The following table describes its field:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `date` | `string` | Month of the most recent published crime dataset formatted as an ISO date `YYYY-MM-01`. The day component `01` is a placeholder used solely to keep a standard ISO date format |

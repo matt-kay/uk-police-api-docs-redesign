@@ -1,0 +1,127 @@
+---
+sidebar_position: 3
+description: Endpoint reference for listing valid crime categories for a given dataset month.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Crime categories
+Use the crime categories endpoint to get the list of valid crime category URL slugs and display names for a specific dataset month.
+
+Pass any returned `url` slug as `{category}` in [`/api/crimes-street/{category}`](/docs/reference/crimes/street-level-crimes) or as `category` in [`/api/crimes-no-location`](/docs/reference/crimes/crimes-no-location).
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/crime-categories" />
+
+## Request
+Pass the optional `date` query parameter in `YYYY-MM` format:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/crime-categories?date=2024-01"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function getCrimeCategories(date = "2024-01") {
+  const params = new URLSearchParams({ date });
+  const response = await fetch(`${BASE_URL}/crime-categories?${params}`);
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getCrimeCategories("2024-01")
+  .then((categories) => console.log("Categories:", categories))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Query parameters
+The following table describes the query parameter for this endpoint:
+
+| Parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `date` | No | `string` | Month in `YYYY-MM` format, such as `2024-01`. Defaults to the most recent available month |
+
+## Response
+```json
+[
+  {
+    "url": "all-crime",
+    "name": "All crime"
+  },
+  {
+    "url": "anti-social-behaviour",
+    "name": "Anti-social behaviour"
+  },
+  {
+    "url": "bicycle-theft",
+    "name": "Bicycle theft"
+  },
+  {
+    "url": "burglary",
+    "name": "Burglary"
+  },
+  {
+    "url": "criminal-damage-arson",
+    "name": "Criminal damage and arson"
+  },
+  {
+    "url": "drugs",
+    "name": "Drugs"
+  },
+  {
+    "url": "other-theft",
+    "name": "Other theft"
+  },
+  {
+    "url": "possession-of-weapons",
+    "name": "Possession of weapons"
+  },
+  {
+    "url": "public-order",
+    "name": "Public order"
+  },
+  {
+    "url": "robbery",
+    "name": "Robbery"
+  },
+  {
+    "url": "shoplifting",
+    "name": "Shoplifting"
+  },
+  {
+    "url": "theft-from-the-person",
+    "name": "Theft from the person"
+  },
+  {
+    "url": "vehicle-crime",
+    "name": "Vehicle crime"
+  },
+  {
+    "url": "violent-crime",
+    "name": "Violence and sexual offences"
+  },
+  {
+    "url": "other-crime",
+    "name": "Other crime"
+  }
+]
+```
+
+## Response fields
+The response is a JSON array of category objects. The following table describes the fields on each object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `url` | `string` | Unique URL slug identifier for the crime category |
+| `name` | `string` | Human-readable display name of the crime category |
