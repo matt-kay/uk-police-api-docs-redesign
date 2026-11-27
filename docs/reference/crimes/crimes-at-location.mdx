@@ -1,0 +1,110 @@
+---
+sidebar_position: 3
+description: Endpoint reference for fetching only the crimes mapped to a single snap-point location ID or nearest pre-defined location.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Crimes at a location
+Use this endpoint to retrieve **only** the crimes mapped to a specific snap-point location, rather than all crimes within a 1-mile radius.
+
+- When you pass `location_id`, the endpoint returns crimes mapped to that exact street snap-point ID.
+- When you pass `lat` and `lng`, the endpoint finds the **single nearest pre-defined snap point** and returns only the crimes mapped there.
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/crimes-at-location" />
+
+## Request
+Pass `date` along with either `location_id` or `lat` and `lng`:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/crimes-at-location?date=2024-01&location_id=1738423"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function getCrimesAtLocation({ locationId, date = "2024-01" }) {
+  const params = new URLSearchParams({
+    date,
+    location_id: String(locationId),
+  });
+
+  const response = await fetch(`${BASE_URL}/crimes-at-location?${params}`);
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getCrimesAtLocation({ locationId: 1738423, date: "2024-01" })
+  .then((crimes) => console.log("Crimes at snap point:", crimes))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Query parameters by location ID
+The following table describes the parameters when querying by snap-point ID:
+
+| Parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `location_id` | Yes | `number` | Snap-point location ID from `location.street.id`, such as `1738423` |
+| `date` | No | `string` | Month in `YYYY-MM` format, such as `2024-01`. Defaults to the most recent available month |
+
+### Query parameters by nearest latitude and longitude
+The following table describes the parameters when looking up the nearest snap-point location to a coordinate pair:
+
+| Parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `lat` | Yes | `number` | Latitude used to find the nearest pre-defined snap point |
+| `lng` | Yes | `number` | Longitude used to find the nearest pre-defined snap point |
+| `date` | No | `string` | Month in `YYYY-MM` format, such as `2024-01`. Defaults to the most recent available month |
+
+## Response
+```json
+[
+  {
+    "category": "other-theft",
+    "persistent_id": "bb06e351c7056b9d74fcf5d519cc45e0318f72e1a39bdf45f9551a2743396d58",
+    "location_subtype": "",
+    "id": 116206187,
+    "location": {
+      "latitude": "52.629831",
+      "street": {
+        "id": 1738423,
+        "name": "On or near Marquis Street"
+      },
+      "longitude": "-1.132503"
+    },
+    "context": "",
+    "month": "2024-01",
+    "location_type": "Force",
+    "outcome_status": {
+      "category": "Unable to prosecute suspect",
+      "date": "2024-02"
+    }
+  }
+]
+```
+
+## Response fields
+The response is a JSON array of crime objects. The following table describes the fields on each crime object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `category` | `string` | Crime category slug, such as `other-theft` |
+| `persistent_id` | `string` | 64-character unique crime identifier |
+| `id` | `number` | Internal API database identifier |
+| `month` | `string` | Month of the crime in `YYYY-MM` format |
+| `location_type` | `string` | `"Force"` or `"BTP"` |
+| `location_subtype` | `string` | For `"BTP"` locations, the type of station or transport location |
+| `location` | `object` | Snap-point `latitude`, `longitude`, and `street` object with `id` and `name` |
+| `context` | `string` | Extra crime context, if applicable |
+| `outcome_status` | `object \| null` | Most recent recorded outcome with `category` display name and `date`, or `null` |

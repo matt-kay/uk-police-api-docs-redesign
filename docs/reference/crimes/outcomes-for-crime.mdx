@@ -1,0 +1,115 @@
+---
+sidebar_position: 5
+description: Endpoint reference for retrieving the full chronological outcome history for a specific crime by its 64-character persistent ID.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Outcomes for a specific crime
+Use this endpoint to retrieve the complete outcome case history for a single crime using its 64-character `persistent_id`.
+
+:::note
+
+- Don't pass the integer `id` field here. This endpoint requires the 64-character hexadecimal `persistent_id` returned on crime and outcome objects.
+- Outcomes aren't available for the Police Service of Northern Ireland, force ID `northern-ireland`.
+
+:::
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/outcomes-for-crime/{persistent_id}" />
+
+## Request
+Pass the 64-character `persistent_id` in the URL path:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/outcomes-for-crime/e11dade0a92a912d12329b9b2abb856ac9520434ad6845c30f503e9901d140f1"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function getOutcomesForCrime(persistentId) {
+  const response = await fetch(
+    `${BASE_URL}/outcomes-for-crime/${encodeURIComponent(persistentId)}`,
+  );
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getOutcomesForCrime(
+  "e11dade0a92a912d12329b9b2abb856ac9520434ad6845c30f503e9901d140f1",
+)
+  .then((data) => console.log("Crime:", data.crime.category, "Outcomes:", data.outcomes))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Path parameters
+The following table describes the path parameter for this endpoint:
+
+| Parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `persistent_id` | Yes | `string` | 64-character unique crime identifier returned in the `persistent_id` field of crime and outcome endpoints |
+
+## Response
+```json
+{
+  "crime": {
+    "category": "other-theft",
+    "persistent_id": "e11dade0a92a912d12329b9b2abb856ac9520434ad6845c30f503e9901d140f1",
+    "location_subtype": "",
+    "location_type": "Force",
+    "location": {
+      "latitude": "52.221763",
+      "street": {
+        "id": 2043595,
+        "name": "On or near School Close"
+      },
+      "longitude": "0.461236"
+    },
+    "context": "",
+    "month": "2023-12",
+    "id": 115159023
+  },
+  "outcomes": [
+    {
+      "category": {
+        "code": "under-investigation",
+        "name": "Under investigation"
+      },
+      "date": "2023-12",
+      "person_id": null
+    },
+    {
+      "category": {
+        "code": "unable-to-prosecute",
+        "name": "Unable to prosecute suspect"
+      },
+      "date": "2024-01",
+      "person_id": null
+    }
+  ]
+}
+```
+
+## Response fields
+The response is a JSON object containing `crime` and `outcomes`. The following table describes its fields:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `crime` | `object` | Details of the crime, including `category`, `persistent_id`, `id`, `month`, `location_type`, `location_subtype`, `location`, and `context` |
+| `outcomes` | `object[]` | Chronological list of outcomes recorded for the crime |
+| `outcomes[].category` | `object` | Outcome category object. See all 28 codes in [Outcome categories](/docs/concepts/crime-categories-and-outcomes#outcome-categories) |
+| `outcomes[].category.code` | `string` | Internal outcome code, such as `under-investigation` or `unable-to-prosecute` |
+| `outcomes[].category.name` | `string` | Human-readable outcome name |
+| `outcomes[].date` | `string` | Month of the outcome in `YYYY-MM` format |
+| `outcomes[].person_id` | `string \| null` | Identifier for the suspect or offender, where available |

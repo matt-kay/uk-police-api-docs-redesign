@@ -1,0 +1,90 @@
+---
+sidebar_position: 4
+description: Endpoint reference for listing crimes recorded by a police force without a mapped street location.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Crimes with no location
+Use this endpoint to retrieve crimes reported by a specific police force that lack a geocoded street-level snap point and have `location` set to `null`.
+
+Combine this endpoint with spatial queries when calculating force-wide crime totals so you don't exclude unmapped incidents.
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/crimes-no-location" />
+
+## Request
+Pass `category`, `force`, and optional `date` in the query string:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/crimes-no-location?category=all-crime&date=2024-01&force=leicestershire"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function getUnmappedCrimes({ force, category = "all-crime", date = "2024-01" }) {
+  const params = new URLSearchParams({ category, force, date });
+  const response = await fetch(`${BASE_URL}/crimes-no-location?${params}`);
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getUnmappedCrimes({ force: "leicestershire", category: "all-crime", date: "2024-01" })
+  .then((crimes) => console.log(`Unmapped crimes: ${crimes.length}`, crimes[0]))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Query parameters
+The following table describes the query parameters for this endpoint:
+
+| Parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `category` | Yes | `string` | Crime category URL slug, such as `all-crime` or `burglary`, from [Crime categories](/docs/reference/datasets/crime-categories) |
+| `force` | Yes | `string` | Unique force identifier, such as `leicestershire`, from [List of forces](/docs/reference/forces/list-forces) |
+| `date` | No | `string` | Month in `YYYY-MM` format, such as `2024-01`. Defaults to the most recent available month |
+
+## Response
+```json
+[
+  {
+    "category": "bicycle-theft",
+    "persistent_id": "2dfbe17ccd04260ea94db37ae5d759078cd728430c668c84b5b8b1a08ec253ca",
+    "location_subtype": "",
+    "id": 116205668,
+    "location": null,
+    "context": "",
+    "month": "2024-01",
+    "location_type": null,
+    "outcome_status": {
+      "category": "Investigation complete; no suspect identified",
+      "date": "2024-02"
+    }
+  }
+]
+```
+
+## Response fields
+The response is a JSON array of crime objects. The following table describes the fields on each crime object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `category` | `string` | Crime category slug |
+| `persistent_id` | `string` | 64-character unique crime identifier |
+| `id` | `number` | Internal API database identifier |
+| `month` | `string` | Month of the crime in `YYYY-MM` format |
+| `location` | `null` | Always `null` for this endpoint |
+| `location_type` | `null` | Always `null` for this endpoint |
+| `location_subtype` | `string` | Always `""` for this endpoint |
+| `context` | `string` | Extra crime context, if applicable |
+| `outcome_status` | `object \| null` | Most recent recorded outcome with `category` display name and `date`, or `null` |

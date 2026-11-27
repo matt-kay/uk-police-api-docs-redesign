@@ -1,0 +1,134 @@
+---
+sidebar_position: 2
+description: Endpoint reference for querying street-level crime outcomes at a location ID, within a 1-mile radius, or inside a custom polygon.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Street-level outcomes
+Use the street-level outcomes endpoint to retrieve police and court outcomes recorded at a specific snap-point `location_id`, within a **1-mile radius** of a coordinate pair using `lat` and `lng`, or inside a **custom boundary polygon** using `poly`.
+
+Use the **Point / Polygon** switch in the top navigation bar to toggle the code sample below between a 1-mile radius `GET` request and a custom polygon `POST` request.
+
+:::note
+
+- **Northern Ireland**: outcomes aren't available for the Police Service of Northern Ireland, force ID `northern-ireland`.
+- **10,000-outcome cap**: custom `poly` queries containing more than 10,000 outcomes return HTTP `503 Service Unavailable`.
+
+:::
+
+## Endpoint
+<EndpointBadge method="GET | POST" path="/api/outcomes-at-location" spatial />
+
+## Request
+Query by `lat` and `lng` for a 1-mile radius, by `poly` for a custom polygon, or by `location_id` for an exact snap point:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/outcomes-at-location?date=2024-01&lat=52.629729&lng=-1.131592"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function getOutcomesAtLocation() {
+  const params = new URLSearchParams({
+    date: "2024-01",
+    lat: "52.629729",
+    lng: "-1.131592",
+  });
+
+  const response = await fetch(`${BASE_URL}/outcomes-at-location?${params}`);
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getOutcomesAtLocation()
+  .then((outcomes) => console.log(`Fetched ${outcomes.length} outcomes`, outcomes[0]))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Query parameters for a specific location ID
+To fetch outcomes mapped to a single street snap point, pass the following parameters:
+
+| Parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `location_id` | Yes | `number` | Snap-point street identifier from `location.street.id` on crime or outcome responses, such as `1737432` |
+| `date` | No | `string` | Month in `YYYY-MM` format, such as `2024-01`. Defaults to the most recent available month |
+
+### Query or form parameters for a 1-mile radius point
+To fetch outcomes within a 1-mile radius of coordinates, pass the following parameters:
+
+| Parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `lat` | Yes | `number` | Decimal latitude of the centre of the requested area |
+| `lng` | Yes | `number` | Decimal longitude of the centre of the requested area |
+| `date` | No | `string` | Month in `YYYY-MM` format, such as `2024-01`. Defaults to the most recent available month |
+
+### Query or form parameters for a custom area
+To fetch outcomes inside a custom polygon, pass the following parameters:
+
+| Parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `poly` | Yes | `string` | Colon-separated `lat,lng:lat,lng:lat,lng` boundary coordinates. Must contain no more than 10,000 outcomes |
+| `date` | No | `string` | Month in `YYYY-MM` format, such as `2024-01`. Defaults to the most recent available month |
+
+## Response
+```json
+[
+  {
+    "category": {
+      "code": "local-resolution",
+      "name": "Local resolution"
+    },
+    "date": "2024-01",
+    "person_id": null,
+    "crime": {
+      "category": "public-order",
+      "persistent_id": "dd6e56f90d1bdd7bc7482af17852369f263203d9a688fac42ec53bf48485d8f1",
+      "location_subtype": "ROAD",
+      "location_type": "Force",
+      "location": {
+        "latitude": "52.637146",
+        "street": {
+          "id": 1737432,
+          "name": "On or near Vaughan Street"
+        },
+        "longitude": "-1.149381"
+      },
+      "context": "",
+      "month": "2024-01",
+      "id": 116202605
+    }
+  }
+]
+```
+
+## Response fields
+The response is a JSON array of outcome objects. The following table describes the fields on each outcome object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `category` | `object` | Outcome category details. For all 28 codes and names, see [Outcome categories](/docs/concepts/crime-categories-and-outcomes#outcome-categories) |
+| `category.code` | `string` | Internal outcome code, such as `local-resolution` or `unable-to-prosecute` |
+| `category.name` | `string` | Human-readable outcome name |
+| `date` | `string` | Year and month of the outcome in `YYYY-MM` format |
+| `person_id` | `string \| null` | Identifier for the suspect or offender, where available |
+| `crime` | `object` | Associated crime record |
+| `crime.category` | `string` | Crime category slug, such as `public-order` |
+| `crime.persistent_id` | `string` | 64-character unique crime identifier |
+| `crime.id` | `number` | Internal API database identifier for the crime |
+| `crime.month` | `string` | Month when the crime occurred in `YYYY-MM` format |
+| `crime.location_type` | `string` | `"Force"` or `"BTP"` |
+| `crime.location_subtype` | `string` | Location subtype, such as `"ROAD"` or `""` |
+| `crime.location` | `object` | Approximate snap-point `latitude`, `longitude`, and `street` object with `id` and `name` |
+| `crime.context` | `string` | Extra crime context, if applicable |
