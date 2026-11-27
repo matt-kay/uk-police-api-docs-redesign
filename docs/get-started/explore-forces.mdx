@@ -1,0 +1,140 @@
+---
+sidebar_position: 2
+description: List UK police forces, inspect a specific force profile, and retrieve senior police officers.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# 2. Explore police forces
+Force-specific endpoints—such as neighbourhoods, unmapped crimes, and force-level stop and searches—require a unique force identifier like `leicestershire` or `metropolitan`. In this step, you list all available forces, fetch details for a single force, and inspect its senior officers.
+
+:::info
+
+Before you start, complete [1. Check dataset availability](/docs/get-started/check-data-availability).
+
+:::
+
+## 1. List all police forces
+Send a `GET` request to `/api/forces` to retrieve every territorial police force identifier and name:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/forces"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function listForces() {
+  const response = await fetch(`${BASE_URL}/forces`);
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+listForces()
+  .then((forces) => console.log("Total forces:", forces.length, forces.slice(0, 3)))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+The response returns an array of 44 territorial police force objects:
+
+```json
+[
+  {
+    "id": "avon-and-somerset",
+    "name": "Avon and Somerset Constabulary"
+  },
+  {
+    "id": "bedfordshire",
+    "name": "Bedfordshire Police"
+  },
+  {
+    "id": "leicestershire",
+    "name": "Leicestershire Police"
+  }
+]
+```
+
+:::note
+
+The `/api/forces` endpoint excludes the British Transport Police with force ID `btp`, even though `btp` appears in `/api/crimes-street-dates` and on street-level crimes where `location_type` is `"BTP"`. See [Forces and jurisdiction coverage](/docs/concepts/forces-and-coverage).
+
+:::
+
+## 2. Fetch details for a specific force
+Pass a force `id` such as `leicestershire` to `/api/forces/{force_id}` to retrieve its description, website URL, non-emergency telephone number, and social engagement methods:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/forces/leicestershire"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+const response = await fetch(`${BASE_URL}/forces/leicestershire`);
+const force = await response.json();
+
+console.log(force.name, force.telephone, force.url);
+```
+  </TabItem>
+</Tabs>
+
+The response includes the force's contact and engagement channels:
+
+```json
+{
+  "id": "leicestershire",
+  "name": "Leicestershire Police",
+  "telephone": "101",
+  "url": "http://www.leics.police.uk/",
+  "description": "Leicestershire Police provides a policing service to the people of Leicester, Leicestershire and Rutland 24-hours a day, 365-days of the year.",
+  "engagement_methods": [
+    {
+      "url": "http://www.facebook.com/leicspolice",
+      "type": "facebook",
+      "description": null,
+      "title": "facebook"
+    }
+  ]
+}
+```
+
+## 3. List senior officers for a force
+Send a `GET` request to `/api/forces/{force_id}/people` to list the senior leadership team for that force:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/forces/leicestershire/people"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+const response = await fetch(`${BASE_URL}/forces/leicestershire/people`);
+const officers = await response.json();
+
+console.log(officers);
+```
+  </TabItem>
+</Tabs>
+
+For full response schemas, see [List of forces](/docs/reference/forces/list-forces), [Specific force](/docs/reference/forces/specific-force), and [Senior officers](/docs/reference/forces/senior-officers).
+
+## Next step
+Use coordinates in Leicester to [query street-level crimes and outcomes](/docs/get-started/query-street-crimes).

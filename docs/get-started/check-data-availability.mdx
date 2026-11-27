@@ -1,0 +1,145 @@
+---
+sidebar_position: 1
+description: Check the most recent published dataset month, available historical months, and valid crime category slugs.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# 1. Check dataset availability
+The UK Police Data API publishes crime and stop and search datasets monthly rather than in real time. Before you query street-level incidents, check when forces last updated the database and which `YYYY-MM` months and crime categories are available.
+
+## 1. Check when crime data was last updated
+Send a `GET` request to `/api/crime-last-updated` to inspect the release month of the most recent national crime dataset:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/crime-last-updated"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function getLastUpdated() {
+  const response = await fetch(`${BASE_URL}/crime-last-updated`);
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getLastUpdated()
+  .then((data) => console.log("Most recent dataset month:", data.date.slice(0, 7)))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+The response returns an ISO date string where the year and month identify the most recent published dataset:
+
+```json
+{
+  "date": "2026-09-01"
+}
+```
+
+## 2. List available months and stop and search coverage
+Send a `GET` request to `/api/crimes-street-dates` to retrieve every available `YYYY-MM` month and the list of force IDs that submitted stop and search records for each month:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/crimes-street-dates"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+const response = await fetch(`${BASE_URL}/crimes-street-dates`);
+const datasets = await response.json();
+
+console.log("Newest month:", datasets[0].date);
+console.log("Forces with stop & search:", datasets[0]["stop-and-search"].length);
+```
+  </TabItem>
+</Tabs>
+
+The response returns an array ordered from newest to oldest month:
+
+```json
+[
+  {
+    "date": "2024-06",
+    "stop-and-search": [
+      "avon-and-somerset",
+      "bedfordshire",
+      "btp",
+      "cambridgeshire"
+    ]
+  },
+  {
+    "date": "2024-05",
+    "stop-and-search": [
+      "avon-and-somerset",
+      "bedfordshire",
+      "btp",
+      "cambridgeshire"
+    ]
+  }
+]
+```
+
+Use a `date` value from this array—such as `2024-01`—whenever you want deterministic results from crime or stop and search endpoints.
+
+## 3. Fetch valid crime categories for a month
+Pass `date=2024-01` to `/api/crime-categories` to get the URL slugs you can pass to street-level crime endpoints:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/crime-categories?date=2024-01"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+const params = new URLSearchParams({ date: "2024-01" });
+const response = await fetch(`${BASE_URL}/crime-categories?${params}`);
+const categories = await response.json();
+
+console.log(categories);
+```
+  </TabItem>
+</Tabs>
+
+The response lists each category's `url` slug and display `name`:
+
+```json
+[
+  {
+    "url": "all-crime",
+    "name": "All crime"
+  },
+  {
+    "url": "anti-social-behaviour",
+    "name": "Anti-social behaviour"
+  },
+  {
+    "url": "burglary",
+    "name": "Burglary"
+  }
+]
+```
+
+For the full list of all 15 category slugs and 28 outcome codes, see [Crime categories and outcomes](/docs/concepts/crime-categories-and-outcomes).
+
+## Next step
+Now that you know how to check valid months and category slugs, [explore police forces](/docs/get-started/explore-forces) to look up force identifiers and profiles.
