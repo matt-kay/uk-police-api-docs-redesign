@@ -1,0 +1,84 @@
+---
+sidebar_position: 1
+description: Endpoint reference for listing all policing neighbourhoods within a specific police force.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# List of neighbourhoods
+Use this endpoint to retrieve the identifier and display name for every policing neighbourhood in a given police force.
+
+:::note
+
+Each individual force assigns its own neighbourhood `id` values, so they **aren't globally unique**. Always pair a neighbourhood `id` with its `force_id`.
+
+:::
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/{force_id}/neighbourhoods" />
+
+## Request
+Pass the `force_id` path parameter in the URL:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/leicestershire/neighbourhoods"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function listNeighbourhoods(forceId) {
+  const response = await fetch(
+    `${BASE_URL}/${encodeURIComponent(forceId)}/neighbourhoods`,
+  );
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+listNeighbourhoods("leicestershire")
+  .then((list) => console.log(`Found ${list.length} neighbourhoods`, list.slice(0, 3)))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Path parameters
+The following table describes the path parameter for this endpoint:
+
+| Parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `force_id` | Yes | `string` | Unique force identifier, such as `leicestershire`, from [List of forces](/docs/reference/forces/list-forces) |
+
+## Response
+```json
+[
+  {
+    "id": "NC04",
+    "name": "City Centre"
+  },
+  {
+    "id": "NC66",
+    "name": "Cultural Quarter"
+  },
+  {
+    "id": "NC67",
+    "name": "Riverside"
+  }
+]
+```
+
+## Response fields
+The response is a JSON array of neighbourhood summary objects. The following table describes the fields on each object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `id` | `string` | Police force-specific neighbourhood identifier, such as `NC04`. Not globally unique across different forces |
+| `name` | `string` | Human-readable name of the neighbourhood |

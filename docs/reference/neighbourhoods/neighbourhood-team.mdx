@@ -1,0 +1,81 @@
+---
+sidebar_position: 4
+description: Endpoint reference for listing the policing team members, ranks, and biographies for a neighbourhood.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Neighbourhood team
+Use this endpoint to list the local policing team members—including inspectors, sergeants, police constables, and Police Community Support Officers—assigned to a specific neighbourhood.
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/{force_id}/{neighbourhood_id}/people" />
+
+## Request
+Pass `force_id` and `neighbourhood_id` in the URL path:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/leicestershire/NC04/people"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function getNeighbourhoodTeam(forceId, neighbourhoodId) {
+  const response = await fetch(
+    `${BASE_URL}/${encodeURIComponent(forceId)}/${encodeURIComponent(neighbourhoodId)}/people`,
+  );
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getNeighbourhoodTeam("leicestershire", "NC04")
+  .then((team) => console.log("Team members:", team))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Path parameters
+The following table describes the path parameters for this endpoint:
+
+| Parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `force_id` | Yes | `string` | Unique force identifier, such as `leicestershire` |
+| `neighbourhood_id` | Yes | `string` | Force-specific neighbourhood identifier, such as `NC04` |
+
+## Response
+```json
+[
+  {
+    "bio": null,
+    "contact_details": {},
+    "name": "Zane Tompkins",
+    "rank": "Sergeant 4081"
+  },
+  {
+    "bio": null,
+    "contact_details": {},
+    "name": "Bec Sanders",
+    "rank": "PCSO 6628"
+  }
+]
+```
+
+## Response fields
+The response is a JSON array of team member objects. The following table describes the fields on each object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `name` | `string` | Name of the officer or PCSO |
+| `rank` | `string` | Force rank and collar number |
+| `bio` | `string \| null` | Team member biography, if available |
+| `contact_details` | `object` | Key-value dictionary of available contact channels, including `email`, `telephone`, `mobile`, `fax`, `web`, `address`, `facebook`, `twitter`, `youtube`, `flickr`, `forum`, `e-messaging`, `blog`, and `rss` |

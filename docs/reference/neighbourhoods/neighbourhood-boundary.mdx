@@ -1,0 +1,82 @@
+---
+sidebar_position: 3
+description: Endpoint reference for retrieving the latitude and longitude boundary polygon vertices of a neighbourhood.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Neighbourhood boundary
+Use this endpoint to retrieve the ordered list of latitude and longitude coordinate pairs that form the perimeter boundary of a policing neighbourhood.
+
+You can render these coordinates on a map or serialize them into a colon-separated `poly` string to query [Street-level crimes](/docs/reference/crimes/street-level-crimes) inside that neighbourhood. See [Query custom polygons](/docs/guides/query-custom-polygons).
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/{force_id}/{neighbourhood_id}/boundary" />
+
+## Request
+Pass `force_id` and `neighbourhood_id` in the URL path:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/leicestershire/NC04/boundary"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function getNeighbourhoodBoundary(forceId, neighbourhoodId) {
+  const response = await fetch(
+    `${BASE_URL}/${encodeURIComponent(forceId)}/${encodeURIComponent(neighbourhoodId)}/boundary`,
+  );
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getNeighbourhoodBoundary("leicestershire", "NC04")
+  .then((vertices) => console.log(`Boundary has ${vertices.length} vertices`, vertices.slice(0, 3)))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Path parameters
+The following table describes the path parameters for this endpoint:
+
+| Parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `force_id` | Yes | `string` | Unique force identifier, such as `leicestershire` |
+| `neighbourhood_id` | Yes | `string` | Force-specific neighbourhood identifier, such as `NC04` |
+
+## Response
+```json
+[
+  {
+    "latitude": "52.6394052587",
+    "longitude": "-1.1458618876"
+  },
+  {
+    "latitude": "52.6389452755",
+    "longitude": "-1.1457057759"
+  },
+  {
+    "latitude": "52.6383706746",
+    "longitude": "-1.1455755443"
+  }
+]
+```
+
+## Response fields
+The response is a JSON array of coordinate objects. The following table describes the fields on each object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `latitude` | `string` | Decimal latitude of the boundary vertex |
+| `longitude` | `string` | Decimal longitude of the boundary vertex |
+

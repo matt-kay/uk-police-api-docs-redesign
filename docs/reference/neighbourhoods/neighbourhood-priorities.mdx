@@ -1,0 +1,87 @@
+---
+sidebar_position: 6
+description: Endpoint reference for listing local policing priorities and actions taken for a neighbourhood.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Neighbourhood priorities
+Use this endpoint to retrieve the local policing priorities raised by residents in a neighbourhood alongside the actions taken by the neighbourhood policing team.
+
+:::note
+
+The date fields on this endpoint use hyphenated names: `issue-date` and `action-date`.
+
+:::
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/{force_id}/{neighbourhood_id}/priorities" />
+
+## Request
+Pass `force_id` and `neighbourhood_id` in the URL path:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/leicestershire/NC04/priorities"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function getNeighbourhoodPriorities(forceId, neighbourhoodId) {
+  const response = await fetch(
+    `${BASE_URL}/${encodeURIComponent(forceId)}/${encodeURIComponent(neighbourhoodId)}/priorities`,
+  );
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getNeighbourhoodPriorities("leicestershire", "NC04")
+  .then((priorities) => console.log("Priorities:", priorities))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Path parameters
+The following table describes the path parameters for this endpoint:
+
+| Parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `force_id` | Yes | `string` | Unique force identifier, such as `leicestershire` |
+| `neighbourhood_id` | Yes | `string` | Force-specific neighbourhood identifier, such as `NC04` |
+
+## Response
+```json
+[
+  {
+    "action": "The beat team have been conducting regular high visibility foot patrol at the location during key times and joint patrols with security at each station.",
+    "issue-date": "2024-07-01T00:00:00",
+    "action-date": "2024-09-01T00:00:00",
+    "issue": "Anti-Social Behaviour - including drug use, street drinking, youths and misuse of public spaces within the Haymarket and St Margaret's Bus Stations."
+  },
+  {
+    "action": "4 suspects have been arrested and charged for theft of cycle offences, and 4 bike register events were conducted in the city centre during August.",
+    "issue-date": "2024-07-01T00:00:00",
+    "action-date": "2024-09-01T00:00:00",
+    "issue": "Cycle crime - including theft of cycles, dangerous cycling and use of E-scooters."
+  }
+]
+```
+
+## Response fields
+The response is a JSON array of priority objects. The following table describes the fields on each object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `issue` | `string` | Description of the policing issue raised with the neighbourhood team |
+| `issue-date` | `string` | ISO 8601 timestamp when the team set the priority |
+| `action` | `string \| null` | Summary of action taken by police to address the priority |
+| `action-date` | `string \| null` | ISO 8601 timestamp of the most recent action update |

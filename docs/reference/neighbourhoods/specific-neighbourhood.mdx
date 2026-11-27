@@ -1,0 +1,103 @@
+---
+sidebar_position: 2
+description: Endpoint reference for retrieving details, centre coordinates, police stations, and contact links for a specific neighbourhood.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Specific neighbourhood
+Use this endpoint to retrieve the profile, approximate centre coordinates, associated police stations in `locations`, external links, and contact details for a specific policing neighbourhood.
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/{force_id}/{neighbourhood_id}" />
+
+## Request
+Pass `force_id` and `neighbourhood_id` in the URL path:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/leicestershire/NC04"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function getNeighbourhood(forceId, neighbourhoodId) {
+  const response = await fetch(
+    `${BASE_URL}/${encodeURIComponent(forceId)}/${encodeURIComponent(neighbourhoodId)}`,
+  );
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getNeighbourhood("leicestershire", "NC04")
+  .then((data) => console.log("Neighbourhood:", data))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Path parameters
+The following table describes the path parameters for this endpoint:
+
+| Parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `force_id` | Yes | `string` | Unique force identifier, such as `leicestershire`, from [List of forces](/docs/reference/forces/list-forces) |
+| `neighbourhood_id` | Yes | `string` | Force-specific neighbourhood identifier, such as `NC04`, from [List of neighbourhoods](/docs/reference/neighbourhoods/list-neighbourhoods) |
+
+## Response
+```json
+{
+  "url_force": "http://www.leics.police.uk/local-policing/city-centre",
+  "contact_details": {},
+  "name": "City Centre",
+  "links": [
+    {
+      "url": "http://www.leicester.gov.uk/",
+      "description": null,
+      "title": "Leicester City Council"
+    }
+  ],
+  "centre": {
+    "latitude": "52.6389",
+    "longitude": "-1.13619"
+  },
+  "locations": [],
+  "population": "0",
+  "id": "NC04",
+  "description": "The Castle neighbourhood covers all of the City Centre. In addition it covers De Montfort University, the University of Leicester, Leicester Royal Infirmary, the Leicester Tigers rugby ground and the Clarendon Park and Riverside communities."
+}
+```
+
+## Response fields
+The response is a JSON object. The following table describes the fields on the neighbourhood object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `id` | `string` | Police force-specific neighbourhood identifier |
+| `name` | `string` | Name of the neighbourhood |
+| `description` | `string \| null` | Description of the neighbourhood area, if available |
+| `welcome_message` | `string \| null` | Introductory welcome message for the neighbourhood, if provided |
+| `url_force` | `string` | URL for the neighbourhood page on the police force's website |
+| `population` | `string` | Estimated population of the neighbourhood, or `"0"` when not supplied |
+| `centre` | `object` | Approximate centre point locator for the neighbourhood |
+| `centre.latitude` | `string` | Centre point decimal latitude |
+| `centre.longitude` | `string` | Centre point decimal longitude |
+| `contact_details` | `object` | Key-value dictionary of neighbourhood contact channels, including `email`, `telephone`, `mobile`, `fax`, `web`, `address`, `facebook`, `twitter`, `youtube`, `flickr`, `forum`, `e-messaging`, `blog`, and `rss` |
+| `links` | `object[]` | Related civic and community web links with `url`, `title`, and `description` |
+| `locations` | `object[]` | Associated physical facilities such as police stations |
+| `locations[].name` | `string \| null` | Location name |
+| `locations[].type` | `string` | Type of facility, for example `"station"` for a police station |
+| `locations[].address` | `string \| null` | Street address of the facility |
+| `locations[].postcode` | `string \| null` | UK postcode of the facility |
+| `locations[].latitude` | `string \| null` | Facility latitude |
+| `locations[].longitude` | `string \| null` | Facility longitude |
+| `locations[].telephone` | `string \| null` | Facility telephone number |
+| `locations[].description` | `string \| null` | Facility description or opening hours |

@@ -1,0 +1,90 @@
+---
+sidebar_position: 5
+description: Endpoint reference for listing scheduled community events, beat surgeries, and consultations for a neighbourhood.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Neighbourhood events
+Use this endpoint to list upcoming and recent community events—such as beat surgeries, bike registration sessions, and resident consultations—scheduled by a neighbourhood policing team.
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/{force_id}/{neighbourhood_id}/events" />
+
+## Request
+Pass `force_id` and `neighbourhood_id` in the URL path:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/leicestershire/NC04/events"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function getNeighbourhoodEvents(forceId, neighbourhoodId) {
+  const response = await fetch(
+    `${BASE_URL}/${encodeURIComponent(forceId)}/${encodeURIComponent(neighbourhoodId)}/events`,
+  );
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+getNeighbourhoodEvents("leicestershire", "NC04")
+  .then((events) => console.log("Events:", events))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Path parameters
+The following table describes the path parameters for this endpoint:
+
+| Parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `force_id` | Yes | `string` | Unique force identifier, such as `leicestershire` |
+| `neighbourhood_id` | Yes | `string` | Force-specific neighbourhood identifier, such as `NC04` |
+
+## Response
+```json
+[
+  {
+    "contact_details": {},
+    "description": "Pop along to one of our Bike register events and get peace of mind that your bike is registered to you.",
+    "end_date": "2024-09-09T12:00:00",
+    "title": "Bike register event, Bike Park, Town Hall Square",
+    "address": "Town Hall Square, Leicester",
+    "type": "other",
+    "start_date": "2024-09-09T10:00:00"
+  },
+  {
+    "contact_details": {},
+    "description": "Local PCSO Donna Green will be at the Tannery to talk to students about reporting methods and crime reduction.",
+    "end_date": "2024-09-11T16:00:00",
+    "title": "Student Consultation, The Tannery",
+    "address": "The Tannery, Bath Lane, Leicester",
+    "type": "other",
+    "start_date": "2024-09-11T15:00:00"
+  }
+]
+```
+
+## Response fields
+The response is a JSON array of event objects. The following table describes the fields on each object:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `title` | `string` | Title of the event |
+| `description` | `string \| null` | Description of the event |
+| `address` | `string \| null` | Venue or street address of the event |
+| `type` | `string` | Type of event, such as `"meeting"` or `"other"` |
+| `start_date` | `string` | Start timestamp of the event in ISO 8601 format `YYYY-MM-DDTHH:mm:ss` |
+| `end_date` | `string` | End timestamp of the event in ISO 8601 format `YYYY-MM-DDTHH:mm:ss` |
+| `contact_details` | `object` | Key-value dictionary of event contact channels, if provided |

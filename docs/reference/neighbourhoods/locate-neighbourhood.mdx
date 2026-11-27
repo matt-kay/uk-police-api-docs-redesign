@@ -1,0 +1,69 @@
+---
+sidebar_position: 7
+description: Endpoint reference for resolving a latitude and longitude coordinate pair to its responsible police force and neighbourhood ID.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Locate a neighbourhood
+Use this endpoint to find the territorial police force and neighbourhood team responsible for a specific latitude and longitude coordinate pair.
+
+Pass the returned `force` and `neighbourhood` values to [Specific neighbourhood](/docs/reference/neighbourhoods/specific-neighbourhood), [Neighbourhood boundary](/docs/reference/neighbourhoods/neighbourhood-boundary), [Neighbourhood team](/docs/reference/neighbourhoods/neighbourhood-team), [Neighbourhood events](/docs/reference/neighbourhoods/neighbourhood-events), or [Neighbourhood priorities](/docs/reference/neighbourhoods/neighbourhood-priorities).
+
+## Endpoint
+<EndpointBadge method="GET" path="/api/locate-neighbourhood" />
+
+## Request
+Pass a comma-separated `latitude,longitude` pair in the `q` query parameter:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/locate-neighbourhood?q=51.500617,-0.124629"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function locateNeighbourhood(lat, lng) {
+  const params = new URLSearchParams({ q: `${lat},${lng}` });
+  const response = await fetch(`${BASE_URL}/locate-neighbourhood?${params}`);
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+locateNeighbourhood(51.500617, -0.124629)
+  .then((result) => console.log("Located:", result))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+### Query parameters
+The following table describes the query parameter for this endpoint:
+
+| Parameter | Required | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `q` | Yes | `string` | Comma-separated latitude and longitude pair formatted as `lat,lng`, for example `51.500617,-0.124629` |
+
+## Response
+```json
+{
+  "force": "metropolitan",
+  "neighbourhood": "E05013806N"
+}
+```
+
+## Response fields
+The response is a JSON object. The following table describes its fields:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `force` | `string` | Unique force identifier, such as `metropolitan` |
+| `neighbourhood` | `string` | Force-specific neighbourhood identifier, such as `E05013806N` |
