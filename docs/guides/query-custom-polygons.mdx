@@ -1,0 +1,104 @@
+---
+sidebar_position: 1
+description: Format custom lat/lng polygon boundaries, use POST to avoid the 4,094-character GET URI limit, and handle the 10,000-record HTTP 503 cap.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Query custom polygons
+Three spatial endpoints let you query records inside an arbitrary polygon instead of a 1-mile circle:
+
+- [`/api/crimes-street/{category}`](/docs/reference/crimes/street-level-crimes)
+- [`/api/outcomes-at-location`](/docs/reference/crimes/street-level-outcomes)
+- [`/api/stops-street`](/docs/reference/stop-and-search/stops-by-area)
+
+This guide shows you how to format the `poly` parameter, submit complex boundaries over HTTP `POST` so they don't fail the 4,094-character `GET` URI limit, and avoid the 10,000-record `503 Service Unavailable` response.
+
+## Format the `poly` parameter
+The `poly` parameter takes at least three latitude and longitude coordinate pairs formatted as `lat,lng` and separated by colons:
+
+```text noenv
+[lat],[lng]:[lat],[lng]:[lat],[lng]
+```
+
+For example:
+
+```text noenv
+52.268,0.543:52.794,0.238:52.130,0.478
+```
+
+You don't need to repeat the first coordinate pair at the end of the string. The API automatically closes the polygon by joining the last vertex to the first vertex with a straight line.
+
+:::warning
+
+GeoJSON coordinates use `[longitude, latitude]` order, whereas the UK Police Data API uses `latitude,longitude` order. Always swap GeoJSON coordinate pairs before serializing them into a `poly` string.
+
+:::
+
+## Use `POST` for complex polygons
+If you send a `GET` request with a URL longer than **4,094 characters**, the API rejects the request with HTTP `400 Bad Request`. Neighbourhood boundaries returned by [`/api/{force_id}/{neighbourhood_id}/boundary`](/docs/reference/neighbourhoods/neighbourhood-boundary) often contain hundreds of vertices and exceed 4,094 characters when serialized into a query string.
+
+To query complex polygons reliably, send a `POST` request with `Content-Type: application/x-www-form-urlencoded` and pass `poly` and `date` in the request body:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash noenv
+curl --request POST \
+  --url "https://data.police.uk/api/crimes-street/all-crime" \
+  --header "Content-Type: application/x-www-form-urlencoded" \
+  --data "date=2024-01&poly=52.268,0.543:52.794,0.238:52.130,0.478"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers noenv
+const BASE_URL = "https://data.police.uk/api";
+
+async function queryCrimesInPolygon(vertices, date, category = "all-crime") {
+  // vertices: array of { latitude, longitude } objects
+  const poly = vertices
+    .map((point) => `${point.latitude},${point.longitude}`)
+    .join(":");
+
+  const body = new URLSearchParams({ date, poly });
+
+  const response = await fetch(`${BASE_URL}/crimes-street/${category}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body,
+  });
+
+  if (response.status === 503) {
+    throw new Error(
+      "Polygon contains more than 10,000 crimes (HTTP 503). Split the polygon into smaller sub-areas.",
+    );
+  }
+
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json();
+}
+
+// Fetch a neighbourhood boundary and query all crimes inside it
+const boundaryResponse = await fetch(
+  `${BASE_URL}/leicestershire/NC04/boundary`,
+);
+const boundary = await boundaryResponse.json();
+
+const crimes = await queryCrimesInPolygon(boundary, "2024-01");
+console.log(`Found ${crimes.length} crimes inside neighbourhood NC04`);
+```
+  </TabItem>
+</Tabs>
+
+## Handle the 10,000-record limit
+The UK Police Data API doesn't paginate spatial responses. Instead, if your custom `poly` area contains more than **10,000 crimes** or **10,000 outcomes** for the requested month, the endpoint returns HTTP `503 Service Unavailable`.
+
+To prevent `503` failures when querying dense metropolitan areas:
+
+1. **Query a single crime category** instead of `all-crime`, for example `/api/crimes-street/burglary`.
+2. **Subdivide large bounding boxes** into four quadrant tiles whenever a request returns `503`, and deduplicate results by the crime's `id`.
+3. **Use monthly CSV archives** at `https://data.police.uk/data/archive/YYYY-MM.zip` if you need bulk national or regional extracts rather than interactive area queries.

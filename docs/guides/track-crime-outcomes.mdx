@@ -1,0 +1,85 @@
+---
+sidebar_position: 2
+description: Compare street-level outcome lookups against individual crime case histories and understand persistent IDs versus internal IDs.
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Track crime outcomes
+When police forces update an investigation or receive a court result, `data.police.uk` publishes an outcome linked to the original crime via its 64-character `persistent_id`. This guide explains how to choose the right outcome endpoint and reconcile outcome schemas.
+
+## Choose the right outcome endpoint
+The API exposes crime outcome data in three places. The following table compares them:
+
+| Endpoint | Lookup key | What it returns |
+| :--- | :--- | :--- |
+| [`GET /api/crimes-street/{category}`](/docs/reference/crimes/street-level-crimes) | `lat` and `lng`, or `poly` | Crime records with an inline `outcome_status` object showing only the **most recent** recorded outcome `category` display name and `date`, or `null` |
+| [`GET \| POST /api/outcomes-at-location`](/docs/reference/crimes/street-level-outcomes) | `location_id`, `lat` and `lng`, or `poly` | Outcome records published in the given month for that area, where each outcome embeds both `category.code` and `category.name` alongside the associated `crime` object |
+| [`GET /api/outcomes-for-crime/{persistent_id}`](/docs/reference/crimes/outcomes-for-crime) | 64-character `persistent_id` | Full chronological case history in the `outcomes` array for one specific crime across all months |
+
+:::note
+
+Notice the schema difference between endpoints:
+- On `/api/crimes-street/{category}` and `/api/crimes-at-location`, `outcome_status.category` is a **plain string** containing the human-readable name, such as `"Unable to prosecute suspect"`.
+- On `/api/outcomes-at-location` and `/api/outcomes-for-crime/{persistent_id}`, `category` is an **object** with both `code` set to `"unable-to-prosecute"` and `name` set to `"Unable to prosecute suspect"`.
+
+:::
+
+## Understand `persistent_id` versus `id`
+Every crime object includes two identifiers:
+
+- `id`: an integer internal API database key such as `116201252` that isn't a police crime reference number and isn't guaranteed to remain the same across monthly data re-imports.
+- `persistent_id`: a 64-character hexadecimal string hash that uniquely identifies the crime across months and links it to outcome updates.
+
+Always store `persistent_id` when tracking a crime over time. If `persistent_id` is an empty string `""`, as is always the case for `anti-social-behaviour` incidents, the API doesn't track individual outcomes for that record.
+
+## Fetch outcomes in an area and load full case histories
+The following example fetches street-level outcomes at a specific snap-point `location_id`, then looks up the complete chronological outcome history for the first crime:
+
+<Tabs>
+  <TabItem value="curl" label="Curl" default>
+```bash
+curl --request GET \
+  --url "https://data.police.uk/api/outcomes-at-location?date=2024-01&location_id=1737432"
+```
+  </TabItem>
+  <TabItem value="js" label="Javascript">
+```js showLineNumbers
+const BASE_URL = "https://data.police.uk/api";
+
+async function inspectLocationOutcomes(locationId, date) {
+  const params = new URLSearchParams({
+    date,
+    location_id: String(locationId),
+  });
+
+  const response = await fetch(`${BASE_URL}/outcomes-at-location?${params}`);
+  if (!response.ok) {
+    throw new Error(`HTTP error: ${response.status} ${response.statusText}`);
+  }
+
+  const outcomes = await response.json();
+  if (outcomes.length === 0) {
+    return null;
+  }
+
+  const firstPersistentId = outcomes[0].crime.persistent_id;
+  const historyResponse = await fetch(
+    `${BASE_URL}/outcomes-for-crime/${firstPersistentId}`,
+  );
+
+  return historyResponse.json();
+}
+
+inspectLocationOutcomes(1737432, "2024-01")
+  .then((history) => console.log("Case history:", history))
+  .catch((err) => console.error(err));
+```
+  </TabItem>
+</Tabs>
+
+## Outcome coverage limitations
+Keep two upstream coverage rules in mind when querying outcomes:
+
+1. **Police Service of Northern Ireland, `northern-ireland`**: outcomes aren't available for PSNI.
+2. **Court outcomes**: the Ministry of Justice paused court outcome matching from June 2019 onward. See [Changelog and known issues](/docs/get-started/changelog#upstream-dataset-known-issues).
