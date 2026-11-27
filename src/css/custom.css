@@ -1,0 +1,109 @@
+/**
+ * Global styles for the UK Police Data API documentation portal.
+ */
+
+:root {
+  --ifm-color-primary: #003896;
+  --ifm-color-primary-dark: #003287;
+  --ifm-color-primary-darker: #003080;
+  --ifm-color-primary-darkest: #002769;
+  --ifm-color-primary-light: #0a47ad;
+  --ifm-color-primary-lighter: #1452ba;
+  --ifm-color-primary-lightest: #2968d1;
+  --ifm-code-font-size: 92%;
+  --ifm-heading-font-weight: 700;
+  --ifm-navbar-shadow: 0 1px 0 0 #e2e8f0;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 56, 150, 0.08);
+  --police-surface-subtle: #f8fafc;
+  --police-table-header-bg: #f1f5f9;
+  --police-table-header-color: #0f172a;
+  --police-table-border: #e2e8f0;
+  --police-table-row-hover: rgba(0, 56, 150, 0.025);
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #60a5fa;
+  --ifm-color-primary-dark: #3b82f6;
+  --ifm-color-primary-darker: #2563eb;
+  --ifm-color-primary-darkest: #1d4ed8;
+  --ifm-color-primary-light: #93c5fd;
+  --ifm-color-primary-lighter: #bfdbfe;
+  --ifm-color-primary-lightest: #dbeafe;
+  --ifm-navbar-shadow: 0 1px 0 0 #1e293b;
+  --docusaurus-highlighted-code-line-bg: rgba(96, 165, 250, 0.16);
+  --police-surface-subtle: #111827;
+  --police-table-header-bg: #1e293b;
+  --police-table-header-color: #f8fafc;
+  --police-table-border: #334155;
+  --police-table-row-hover: rgba(96, 165, 250, 0.06);
+}
+
+/* Rounded card-style tables with slate headers */
+.markdown table {
+  display: table;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--police-table-border);
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: 0.925rem;
+  line-height: 1.55;
+}
+
+.markdown table thead tr {
+  background-color: var(--police-table-header-bg);
+}
+
+.markdown table th {
+  color: var(--police-table-header-color);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--police-table-border);
+}
+
+.markdown table tr {
+  background-color: transparent;
+}
+
+.markdown table tr:nth-child(2n) {
+  background-color: transparent;
+}
+
+.markdown table tbody tr:hover {
+  background-color: var(--police-table-row-hover);
+}
+
+.markdown table th,
+.markdown table td {
+  border: none;
+  border-bottom: 1px solid var(--police-table-border);
+  padding: 0.75rem 1rem;
+  vertical-align: top;
+}
+
+.markdown table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Sidebar styling refinement */
+.menu__link {
+  border-radius: 6px;
+  font-size: 0.92rem;
+}
+
+.menu__link--active:not(.menu__link--sublist) {
+  font-weight: 600;
+}
+
+@media (max-width: 996px) {
+  .markdown table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
